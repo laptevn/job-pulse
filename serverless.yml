@@ -1,0 +1,49 @@
+service: job-pulse
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs24.x
+  region: ${opt:region, env:AWS_REGION, "us-east-1"}
+  stage: ${opt:stage, "dev"}
+  logRetentionInDays: 3
+  environment:
+    TELEGRAM_API_ID: ${env:TELEGRAM_API_ID}
+    TELEGRAM_API_HASH: ${env:TELEGRAM_API_HASH}
+    TELEGRAM_SESSION: ${env:TELEGRAM_SESSION}
+    SEARCH_KEYWORDS: ${env:SEARCH_KEYWORDS}
+    OPENAI_API_KEY: ${env:OPENAI_API_KEY}
+    OPENAI_MODEL: ${env:OPENAI_MODEL, "gpt-6-luna"}
+    OPENAI_JOB_PROBABILITY_THRESHOLD: ${env:OPENAI_JOB_PROBABILITY_THRESHOLD, "0.85"}
+    OPENAI_MAX_POSTS: ${env:OPENAI_MAX_POSTS, "50"}
+    TELEGRAM_BOT_TOKEN: ${env:TELEGRAM_BOT_TOKEN}
+    TELEGRAM_TARGET_CHAT_ID: ${env:TELEGRAM_TARGET_CHAT_ID}
+    TELEGRAM_PREVIEW_LENGTH: ${env:TELEGRAM_PREVIEW_LENGTH, "300"}
+
+functions:
+  dailyJobPulse:
+    handler: dist/handler.handler
+    description: Searches for job posts and publishes matching results.
+    timeout: 60
+    memorySize: 512
+    architecture: arm64
+    reservedConcurrency: 1
+    events:
+      - schedule:
+          rate: cron(0 4 * * ? *)
+          enabled: true
+          description: Runs Job Pulse every day at 04:00 UTC.
+
+package:
+  patterns:
+    - "!.idea/**"
+    - "!.env*"
+    - "!.gitignore"
+    - "!src/**"
+    - "!test/**"
+    - "!dist/scripts/**"
+    - "!dist/**/*.map"
+    - "!*.md"
+    - "!tsconfig.json"
+    - "!package-lock.json"
+    - "!node_modules/.package-lock.json"
